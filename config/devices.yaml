@@ -1,0 +1,91 @@
+# Web SCADA demo - configuration
+# Everything here is fictional demo data.
+
+app:
+  host: 127.0.0.1
+  port: 8000
+  db_path: data/scada.db
+  poll_interval_s: 1.0        # how often each device is read
+  request_timeout_s: 1.0      # Modbus request timeout
+  fail_threshold: 2           # consecutive failed polls before "comm lost"
+  reconnect_backoff_s: [0.5, 1, 2, 4]   # retry delays while a device is down
+  retention_days: 7           # readings older than this are pruned
+  startup_inhibit_s: 20       # ignore LOW limits this long after a machine (re)starts
+
+simulator:
+  enabled: true               # start 3 fake Modbus TCP devices inside this process
+  host: 127.0.0.1
+  seed: null                  # set a number for a repeatable run
+  first_fault_after_s: 40     # first automatic fault (so a demo shows an alarm quickly)
+  fault_interval_s: [60, 110] # then one fault every N seconds (random in range)
+  fault_duration_s: [20, 35]
+  backfill_minutes: 40        # pre-fill an empty database with this much fake history (0 = off)
+
+# Register maps are data. A real PLC gets its own map; nothing else changes.
+register_maps:
+  standard:
+    - {name: temperature,      address: 0, type: int16,  scale: 0.1,  unit: "°C",  label: Temperature, deadband: 1.0}
+    - {name: pressure,         address: 1, type: uint16, scale: 0.01, unit: bar,   label: Pressure,    deadband: 0.1}
+    - {name: motor_current,    address: 2, type: uint16, scale: 0.1,  unit: A,     label: Motor current, deadband: 0.5}
+    - {name: state,            address: 3, type: uint16, label: State, enum: {0: stopped, 1: running, 2: fault}}
+    - {name: production_count, address: 4, type: uint32, scale: 1,    unit: pcs,   label: Production count, word_order: big}
+
+devices:
+  - id: press1
+    name: Line 1 Press
+    kind: Hydraulic press
+    host: 127.0.0.1
+    port: 15021
+    unit_id: 1
+    register_map: standard
+    limits:
+      temperature:   {low: 30,  high: 70}
+      pressure:      {low: 100, high: 160}
+      motor_current: {low: 10,  high: 38}
+    sim:
+      temperature:   {setpoint: 55,  idle: 24, tau: 40, noise: 0.45}
+      pressure:      {setpoint: 130, idle: 0.5, tau: 3,  noise: 1.2}
+      motor_current: {setpoint: 27,  idle: 0.3, tau: 2,  noise: 0.6}
+      parts_per_s: 0.5
+
+  - id: oven1
+    name: Line 1 Oven
+    kind: Curing oven
+    host: 127.0.0.1
+    port: 15022
+    unit_id: 1
+    register_map: standard
+    limits:
+      temperature:   {low: 170, high: 195}
+      pressure:      {low: 0.8, high: 1.6}
+      motor_current: {low: 6,   high: 20}
+    sim:
+      temperature:   {setpoint: 182, idle: 25, tau: 60, noise: 0.55}
+      pressure:      {setpoint: 1.2, idle: 1.0, tau: 8,  noise: 0.02}
+      motor_current: {setpoint: 12,  idle: 0.2, tau: 3,  noise: 0.3}
+      parts_per_s: 0.2
+      overcurrent_target: 26
+
+  - id: chiller2
+    name: Line 2 Chiller
+    kind: Process chiller
+    host: 127.0.0.1
+    port: 15023
+    unit_id: 1
+    register_map: standard
+    limits:
+      temperature:   {low: 4,   high: 11}
+      pressure:      {low: 3.0, high: 6.5}
+      motor_current: {low: 12,  high: 34}
+    sim:
+      temperature:   {setpoint: 7,   idle: 20, tau: 25, noise: 0.08}
+      pressure:      {setpoint: 4.6, idle: 1.0, tau: 5,  noise: 0.04}
+      motor_current: {setpoint: 22,  idle: 0.3, tau: 2,  noise: 0.5}
+      parts_per_s: 0.0
+      overtemp_target: 16
+
+# Demo-only users. Passwords are stored as scrypt hashes in the database;
+# these plain values exist only so the demo can seed itself on first start.
+demo_users:
+  - {username: operator, password: operator-demo, role: operator}
+  - {username: admin,    password: admin-demo,    role: admin}
