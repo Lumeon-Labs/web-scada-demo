@@ -121,7 +121,7 @@
     function render(s) {
       const n = (st) => s.devices.filter((d) => d.status === st).length;
       $("#summary").innerHTML = [
-        ["ok", n("running"), "Running"], ["idle", n("stopped"), "Stopped"],
+        ["ok", n("running"), "Running normally"], ["idle", n("stopped"), "Stopped"],
         ["bad", n("alarm"), "In alarm"], ["dark", n("comm_lost"), "Comm lost"],
       ].map(([c, v, l]) => `<div class="panel stat ${c}"><span class="bar"></span><div><div class="n num">${v}</div><div class="l">${l}</div></div></div>`).join("");
       for (const d of s.devices) {
