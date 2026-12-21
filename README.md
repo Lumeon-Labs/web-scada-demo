@@ -192,6 +192,14 @@ Single process, SQLite, plain HTTP, one built-in chart type, no write-back to ma
 user-management UI, English only. Pollers read one device at a time over one TCP connection each,
 which is plenty for dozens of devices but would be re-thought for thousands of tags.
 
+## Need this for your plant?
+
+The real version reads your PLCs and meters (Modbus TCP/RTU, Mitsubishi MC Protocol),
+stores the history in your database and sends a daily Excel report.
+I take paid integration work (remote, hourly or per project).
+
+Contact: <https://mars-industrial.pages.dev/#contact> (the site is in Traditional Chinese)
+
 ## License
 
 MIT - see [LICENSE](LICENSE). Copyright (c) 2026 Mars.
